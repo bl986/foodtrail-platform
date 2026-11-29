@@ -1,0 +1,5 @@
+# Needed only for the Spark pipeline and its parity test.
+# PySpark 4.x needs Java 17 or newer on PATH: check with `java -version`.
+# If missing on Ubuntu/Codespaces: sudo apt install -y openjdk-17-jre-headless
+# Not verified by me in the authoring sandbox (no network there).
+pyspark>=3.5

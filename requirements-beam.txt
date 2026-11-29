@@ -1,0 +1,4 @@
+# Needed only for the Beam pipeline and its parity test.
+# Not verified by me in the authoring sandbox (no network there). If pip cannot resolve this
+# on your Python, try Python 3.11 (see .python-version) and check Beam's supported versions.
+apache-beam>=2.60

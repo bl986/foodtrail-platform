@@ -1,0 +1,3 @@
+# Needed only for the DuckDB ELT pipeline and its parity test.
+# Not verified by me in the authoring sandbox (no network there).
+duckdb>=1.0

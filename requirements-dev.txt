@@ -1,0 +1,3 @@
+# Generator and contracts use the standard library only.
+# Tests run with plain unittest; pytest is optional and also works.
+pytest>=8

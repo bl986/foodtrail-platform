@@ -1,0 +1,5 @@
+# Every engine in one environment (for local use). CI installs one engine per job to isolate
+# dependency conflicts; if Beam and the others clash on your machine, use separate virtualenvs.
+-r requirements-beam.txt
+-r requirements-spark.txt
+-r requirements-duckdb.txt
