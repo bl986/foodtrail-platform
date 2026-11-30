@@ -9,10 +9,11 @@ The cleaned output is the kind of data an AI system is trained or grounded on, w
 the project focuses on the infrastructure underneath (validation, dead-lettering, deduplication,
 PII scrubbing) and not on a model on top.
 
-> **Status: early.** The reference pipeline is verified. **Beam, Spark and DuckDB were written
-> without being executed** (my authoring sandbox had no network), so their parity tests and CI
-> jobs are what verify them. See "How to read the test results". Everything below says what
-> exists and marks what does not.
+> **Status: working demo, small scale.** All three engines ran in a GitHub Codespace (Python 3.14,
+> Java 25) with the full test suite passing and nothing skipped, and in CI (Python 3.11, Java 17).
+> The scheduled workflow (`pipeline.yml`) and the run-summary tooling were added after those runs
+> and **have not been run yet**; trigger it once from the Actions tab to verify it. Everything below
+> says what exists and marks what does not. Results and observations: `docs/ENGINE_COMPARISON.md`.
 
 All data is **synthetic**. Nothing here comes from real people, businesses, or personal notes.
 
@@ -50,9 +51,9 @@ disagrees with the ledger. A test proves the check fails when a row is lost.
 
 ## How to read the test results
 
-`python3 -m unittest -v` runs 32 tests. The 26 dependency-free ones cover the generator,
-contracts, reference runner and ledger gate. The other 6 are engine parity tests that skip
-themselves when an engine isn't installed:
+`python3 -m unittest -v` runs 37 tests. The 31 dependency-free ones cover the generator,
+contracts, reference runner, ledger gate, and the run/summary tooling. The other 6 are engine
+parity tests that skip themselves when an engine isn't installed:
 
 | Test | Requires | What it proves |
 |---|---|---|
@@ -60,7 +61,23 @@ themselves when an engine isn't installed:
 | `TestSparkParity` | `pyspark` + Java 17+ | Spark output identical to the reference, row for row |
 | `TestDuckDBParity` | `duckdb` | SQL output matches the reference field by field and reason by reason |
 
-CI runs each engine in its own job, so one failure does not hide the others.
+CI runs each engine in its own job, so one failure does not hide the others. A skipped test looks
+green, so CI sets `REQUIRE_ENGINES=<engine>`: if that engine is missing, the job fails instead of
+skipping.
+
+## The workflow
+
+`.github/workflows/pipeline.yml` is a small enterprise-style pipeline, scheduled weekly and runnable
+on demand (Actions tab, **Run workflow**, size `small` or `medium`):
+
+```
+generate data ──► process (reference · duckdb · beam · spark, in parallel) ──► summary table
+                     └─ each: run engine, time it, check against the ledger (the quality gate)
+```
+
+Each engine's `run_report.json` and rejected rows are kept as artifacts, and the summary job
+combines the reports into one table on the run page. `pipelines/run.py` is the single entry point
+(exit 0 pass, 1 gate failed, 2 engine failed). `docs/RUNBOOK.md` says what to do when it fails.
 
 ## Quickstart
 
@@ -73,7 +90,7 @@ make data && make ref-run              # reference pipeline; ends with PASS
 pip install -r requirements-beam.txt   # then: make beam-run
 pip install -r requirements-spark.txt  # needs Java 17+; then: make spark-run
 pip install -r requirements-duckdb.txt # then: make duckdb-run
-make all-engines                       # every engine, each checked against the ledger
+make all-engines                       # every engine: run, time, check ledger, one summary table
 ```
 
 If engines conflict in one environment, use a separate virtualenv per engine.
@@ -83,11 +100,11 @@ If engines conflict in one environment, use a separate virtualenv per engine.
 - [x] Synthetic generator with defect ledger
 - [x] Shared contracts and PII scrubbing
 - [x] Reference pipeline, ledger gate, tests, CI
-- [x] Beam, Spark and DuckDB implementations *(written; awaiting first real runs)*
-- [ ] First verified runs of all three engines, and fixes from them
-- [ ] One-page comparison from real observations: code size, behavior, failure modes, timings
-- [ ] Workflow: scheduled GitHub Actions pipeline (generate, load, transform, quality gate,
-      publish run report) with dev/prod settings and a runbook
+- [x] Beam, Spark and DuckDB implementations, verified in a Codespace and in CI
+- [x] Comparison written from real observations (`docs/ENGINE_COMPARISON.md`)
+- [x] Scheduled workflow, quality gate, run summary, and runbook *(written; first run pending)*
+- [ ] Verify the scheduled workflow from the Actions tab, then record the result
+- [ ] Re-measure the DuckDB timing after the single-transaction change
 - [ ] Mapping to GCP (Dataflow, Dataproc, BigQuery) and postmortems from my earlier GCP version
 - [ ] Optional: spreadsheet and recipe sources (the generator already produces them)
 
@@ -98,7 +115,7 @@ If engines conflict in one environment, use a separate virtualenv per engine.
 - The ledger only covers defects I thought to inject. Real data has surprises it cannot predict.
 - PII scrubbing is a regex heuristic: it misses names and addresses and can over-match long digit
   runs. A real deployment would use a dedicated service such as Cloud DLP.
-- Beam's DirectRunner and Spark's local mode show correctness and design, not scale. This
+- Beam's default local runner (PrismRunner in Beam 2.78) and Spark's local mode show correctness and design, not scale. This
   project makes no performance claims.
 - Spark runs the per-line rules as Python (the UDF pattern). That keeps engines on identical rules
   but is slower than native Spark column expressions.
@@ -112,7 +129,8 @@ If engines conflict in one environment, use a separate virtualenv per engine.
 ```
 generator/   synthetic data generator (stdlib only); also emits spreadsheet and recipe sources
 contracts/   engine-agnostic validation, cleaning, and PII rules
-pipelines/   reference runner, Beam, Spark, DuckDB ELT, run report + ledger gate
+pipelines/   reference runner, Beam, Spark, DuckDB ELT, run.py (runner + gate), report, summarize
 tests/       unittest suite (pytest also works)
-docs/        DATA_CONTRACT.md, DECISIONS.md
+docs/        ENGINE_COMPARISON.md, RUNBOOK.md, DATA_CONTRACT.md, DECISIONS.md
+.github/     ci.yml (tests on every push), pipeline.yml (scheduled pipeline)
 ```

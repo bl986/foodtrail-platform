@@ -28,4 +28,6 @@ duckdb-run:  ## DuckDB ELT pipeline (needs requirements-duckdb.txt)
 	python3 -m pipelines.duckdb_elt --input data/raw/reviews_stream.jsonl --output out/duckdb --as_of 2026-07-01T00:00:00Z
 	python3 -m pipelines.report --input data/raw/reviews_stream.jsonl --out out/duckdb --ledger data/ground_truth/defect_ledger.json
 
-all-engines: ref-run beam-run spark-run duckdb-run   ## every engine, each checked against the ledger
+all-engines: data   ## every engine: run, time, check against the ledger, then one summary table
+	for e in reference duckdb beam spark; do python3 -m pipelines.run --engine $$e --input data/raw/reviews_stream.jsonl --out out/$$e --ledger data/ground_truth/defect_ledger.json || exit 1; done
+	python3 -m pipelines.summarize out

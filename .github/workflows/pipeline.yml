@@ -1,0 +1,89 @@
+name: pipeline
+
+# A small enterprise-style workflow: generate -> process (each engine) -> quality gate -> summary.
+# Runs weekly, and on demand from the Actions tab ("Run workflow").
+on:
+  schedule:
+    - cron: "0 6 * * 1"        # Mondays 06:00 UTC
+  workflow_dispatch:
+    inputs:
+      size:
+        description: "Amount of synthetic data"
+        type: choice
+        options: [small, medium]   # small = 5,000 review lines, medium = 50,000
+        default: small
+
+permissions:
+  contents: read
+
+jobs:
+  generate:
+    name: generate data
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - name: Generate synthetic data and ground truth
+        run: |
+          if [ "${{ inputs.size }}" = "medium" ]; then N=50000; else N=5000; fi
+          python -m generator.generate --out data --seed 42 --stream-reviews "$N" --sheet-reviews 1000 --recipes 500
+      - uses: actions/upload-artifact@v4
+        with:
+          name: data
+          path: data
+
+  process:
+    name: process (${{ matrix.engine }})
+    needs: generate
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false            # one failing engine must not hide the others' results
+      matrix:
+        engine: [reference, duckdb, beam, spark]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - uses: actions/setup-java@v4
+        if: matrix.engine == 'spark'
+        with:
+          distribution: temurin
+          java-version: "17"
+      - uses: actions/download-artifact@v4
+        with:
+          name: data
+          path: data
+      - name: Install engine
+        if: matrix.engine != 'reference'
+        run: pip install -r requirements-${{ matrix.engine }}.txt
+      - name: Run engine and check against the ledger (the quality gate)
+        run: >
+          python -m pipelines.run --engine ${{ matrix.engine }}
+          --input data/raw/reviews_stream.jsonl
+          --out out/${{ matrix.engine }}
+          --ledger data/ground_truth/defect_ledger.json
+      - uses: actions/upload-artifact@v4
+        if: always()              # keep the report and dead-letter rows even when the gate fails
+        with:
+          name: report-${{ matrix.engine }}
+          path: out/${{ matrix.engine }}
+
+  summary:
+    name: summary
+    needs: process
+    if: always()
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: report-*
+          path: reports
+      - name: Combine run reports into the job summary
+        run: python -m pipelines.summarize reports >> "$GITHUB_STEP_SUMMARY"

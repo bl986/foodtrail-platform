@@ -12,10 +12,12 @@ import shutil
 import unittest
 
 from pipelines.report import CLEAN_STEM, DEAD_STEM, build_report, compare_to_ledger, read_jsonl
-from tests.helpers import AS_OF, ReferenceBase
+from tests.helpers import AS_OF, ReferenceBase, require_engine
 
 HAS_SPARK = importlib.util.find_spec("pyspark") is not None and shutil.which("java") is not None
 HAS_DUCKDB = importlib.util.find_spec("duckdb") is not None
+require_engine("spark", HAS_SPARK)
+require_engine("duckdb", HAS_DUCKDB)
 
 SHARED_FIELDS = ("event_time", "place", "city", "country", "dish", "text", "currency", "tags",
                  "source", "source_schema_version", "pii_scrubbed")

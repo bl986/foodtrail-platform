@@ -7,7 +7,8 @@ All business rules live in `contracts/` (shared with the reference runner and, l
 Spark). This file only wires them into Beam: reading, tagged outputs, a keyed dedupe,
 and writing.
 
-Runs on the DirectRunner by default (free, local). The same code runs on Dataflow by
+Runs on Beam's default local runner (free). In Beam 2.78 the first real run used PrismRunner;
+older versions defaulted to the DirectRunner. The same code runs on Dataflow by
 passing Beam's own flags, e.g.:
   --runner DataflowRunner --project P --region R --temp_location gs://... --staging_location gs://...
 
@@ -92,7 +93,7 @@ def run(argv=None) -> None:
     known, beam_args = ap.parse_known_args(argv)
 
     as_of = known.as_of or datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
-    options = PipelineOptions(beam_args)  # no --runner given => DirectRunner
+    options = PipelineOptions(beam_args)  # no --runner given => Beam's default local runner
     with beam.Pipeline(options=options) as p:
         build(p, known.input, known.output.rstrip("/"), as_of)
 

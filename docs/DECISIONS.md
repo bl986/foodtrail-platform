@@ -24,7 +24,7 @@ Short records of what I chose and why. New entries go at the bottom.
 
 **Decision:** Beam Python SDK and PySpark, on Windows via WSL2 + Docker Desktop.
 **Why:** One language keeps the focus on engine concepts. PySpark and Beam are smoother on Linux than on native Windows.
-**Cost:** Python Beam on the DirectRunner is not representative of Dataflow performance. Performance claims will come only from the Spark benchmark.
+**Cost:** Python Beam on its default local runner (PrismRunner in Beam 2.78; DirectRunner in older versions) is not representative of Dataflow performance. Performance claims will come only from the Spark benchmark.
 
 ## 005: Zero-dependency foundation
 
@@ -72,3 +72,15 @@ Short records of what I chose and why. New entries go at the bottom.
 **Decision:** The email and phone patterns have no lookahead or lookbehind and are shared by Python and SQL.
 **Why:** DuckDB uses RE2, which does not support lookarounds. One pattern in one place keeps the engines identical.
 **Cost:** No word-boundary checks, so a digit run glued to letters can match. The heuristic was already approximate.
+
+## 013: CI fails when a required engine is missing
+
+**Decision:** Parity tests still skip locally when an engine is not installed, but CI sets `REQUIRE_ENGINES=<engine>` and the test modules raise at import time if that engine is unavailable.
+**Why:** A skipped test reports as green. Without the guard, a broken install step could make a parity job pass while testing nothing.
+**Cost:** One more environment variable to understand. Verified by running the suite with `REQUIRE_ENGINES=duckdb` on a machine without DuckDB, which fails as intended.
+
+## 014: One runner, exit codes, and a report per engine
+
+**Decision:** `pipelines/run.py` runs any engine, times it, checks it against the ledger and writes `run_report.json`. Exit code 1 means the quality gate failed; 2 means the engine itself failed.
+**Why:** The Makefile and the scheduled workflow need the same behavior, and separating "the data was wrong" from "the engine crashed" tells an operator where to look first.
+**Cost:** The gate compares against a ledger that only exists for synthetic data. Real data would need thresholds (null rates, volume changes) instead of exact expected counts.

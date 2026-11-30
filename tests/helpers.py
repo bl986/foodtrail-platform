@@ -1,4 +1,5 @@
 """Shared test fixture: generate small synthetic data once and run the reference pipeline on it."""
+import os
 import tempfile
 import unittest
 from pathlib import Path
@@ -24,3 +25,11 @@ class ReferenceBase(unittest.TestCase):
     @classmethod
     def tearDownClass(cls):
         cls._tmp.cleanup()
+
+
+def require_engine(name: str, available: bool) -> None:
+    """CI sets REQUIRE_ENGINES=<engine>. If that engine is missing, fail loudly at import time
+    instead of letting its tests skip, because a skipped test looks green."""
+    required = [e.strip() for e in os.environ.get("REQUIRE_ENGINES", "").split(",") if e.strip()]
+    if name in required and not available:
+        raise ImportError(f"engine '{name}' is required (REQUIRE_ENGINES) but is not available")

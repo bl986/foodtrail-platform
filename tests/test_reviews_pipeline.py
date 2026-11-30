@@ -14,10 +14,11 @@ from pathlib import Path
 
 from contracts.pii import scrub_pii
 from contracts.review_v1 import parse_ts, process_line
-from tests.helpers import AS_OF, ReferenceBase
+from tests.helpers import AS_OF, ReferenceBase, require_engine
 from pipelines.report import DEAD_STEM, CLEAN_STEM, build_report, compare_to_ledger, read_jsonl
 
 HAS_BEAM = importlib.util.find_spec("apache_beam") is not None
+require_engine("beam", HAS_BEAM)
 
 
 class TestPII(unittest.TestCase):
