@@ -29,7 +29,7 @@ jobs:
         run: |
           if [ "${{ inputs.size }}" = "medium" ]; then N=50000; else N=5000; fi
           python -m generator.generate --out data --seed 42 --stream-reviews "$N" --sheet-reviews 1000 --recipes 500
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         with:
           name: data
           path: data
@@ -65,7 +65,7 @@ jobs:
           --input data/raw/reviews_stream.jsonl
           --out out/${{ matrix.engine }}
           --ledger data/ground_truth/defect_ledger.json
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         if: always()              # keep the report and dead-letter rows even when the gate fails
         with:
           name: report-${{ matrix.engine }}
