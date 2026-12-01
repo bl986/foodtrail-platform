@@ -11,9 +11,9 @@ PII scrubbing) and not on a model on top.
 
 > **Status: working demo, small scale.** All three engines ran in a GitHub Codespace (Python 3.14,
 > Java 25) with the full test suite passing and nothing skipped, and in CI (Python 3.11, Java 17).
-> The scheduled workflow (`pipeline.yml`) and the run-summary tooling were added after those runs
-> and **have not been run yet**; trigger it once from the Actions tab to verify it. Everything below
-> says what exists and marks what does not. Results and observations: `docs/ENGINE_COMPARISON.md`.
+> The scheduled workflow (`pipeline.yml`) was also run on demand from the Actions tab and passed
+> for all four engines, with the summary table on the run page. Everything below says what exists
+> and marks what does not. Results and observations: `docs/ENGINE_COMPARISON.md`.
 
 All data is **synthetic**. Nothing here comes from real people, businesses, or personal notes.
 
@@ -102,11 +102,13 @@ If engines conflict in one environment, use a separate virtualenv per engine.
 - [x] Reference pipeline, ledger gate, tests, CI
 - [x] Beam, Spark and DuckDB implementations, verified in a Codespace and in CI
 - [x] Comparison written from real observations (`docs/ENGINE_COMPARISON.md`)
-- [x] Scheduled workflow, quality gate, run summary, and runbook *(written; first run pending)*
-- [ ] Verify the scheduled workflow from the Actions tab, then record the result
-- [ ] Re-measure the DuckDB timing after the single-transaction change
-- [ ] Mapping to GCP (Dataflow, Dataproc, BigQuery) and postmortems from my earlier GCP version
-- [ ] Optional: spreadsheet and recipe sources (the generator already produces them)
+- [x] Scheduled workflow, quality gate, run summary, and runbook, verified by a real run
+- [x] DuckDB load fixed (single transaction); timing re-measured
+- [ ] Update pinned GitHub Actions versions (Dependabot is configured to open the pull requests)
+- [ ] Mapping to GCP: how each piece would run on Dataflow, Dataproc and BigQuery
+- [ ] Postmortems from my earlier GCP version (the troubleshooting log from that project)
+- [ ] Optional: Beam windowing and late-data demo; a native Spark version; spreadsheet and recipe
+      sources (the generator already produces them)
 
 ## Known limits
 
@@ -132,5 +134,5 @@ contracts/   engine-agnostic validation, cleaning, and PII rules
 pipelines/   reference runner, Beam, Spark, DuckDB ELT, run.py (runner + gate), report, summarize
 tests/       unittest suite (pytest also works)
 docs/        ENGINE_COMPARISON.md, RUNBOOK.md, DATA_CONTRACT.md, DECISIONS.md
-.github/     ci.yml (tests on every push), pipeline.yml (scheduled pipeline)
+.github/     ci.yml (tests on every push), pipeline.yml (scheduled pipeline), dependabot.yml
 ```

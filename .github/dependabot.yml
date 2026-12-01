@@ -1,0 +1,8 @@
+# Opens a pull request when a GitHub Action used in .github/workflows/ has a newer version.
+# CI then runs on that pull request, so a bump that breaks something is visible before merging.
+version: 2
+updates:
+  - package-ecosystem: "github-actions"
+    directory: "/"
+    schedule:
+      interval: "monthly"

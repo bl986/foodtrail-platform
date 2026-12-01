@@ -66,4 +66,15 @@ document, then add the case to the generator and ledger so it stays tested.
 
 ## Incident log
 
-*(Empty. Add real incidents here: date, symptom, root cause, fix, how it could be caught sooner.)*
+### 2026-11-30: seven Node.js 20 warnings on every workflow run (open)
+
+- **Symptom:** the run page showed 7 annotations saying actions target Node.js 20 but are being
+  forced to run on Node.js 24. Jobs still passed.
+- **Root cause:** the workflows pin older major versions of first-party actions (`checkout`,
+  `setup-python`, `upload-artifact`, `download-artifact`, `setup-java`). GitHub has removed Node 20
+  from its runners, so it forces these actions onto Node 24.
+- **Fix:** bump each action to a version that supports Node 24. `.github/dependabot.yml` is set up to open
+  those pull requests monthly; CI runs on each one before merging. Not yet done.
+- **Catch it sooner:** read run annotations, not only the green check mark. A warning today can be a failure later.
+
+*(Add new incidents above this line: date, symptom, root cause, fix, how it could be caught sooner.)*
